@@ -307,8 +307,21 @@ export function getCategoryUrl(slug: string): string {
   return `/products/${encodeURIComponent(slug)}`;
 }
 
+/**
+ * Products whose id slugifies to the same value as another product in their
+ * category. Without an entry here both share one URL and only the first opens.
+ */
+const PRODUCT_SLUG_OVERRIDES: Record<string, string> = {
+  // "Drop Bolt-10" (wooden door) keeps the original /drop-bolt-10 URL.
+  "Drop_Bolt-10": "drop-bolt-10-glass-door",
+};
+
+function productSlug(productId: string): string {
+  return PRODUCT_SLUG_OVERRIDES[productId] ?? toSlug(productId);
+}
+
 export function getProductUrl(categorySlug: string, productId: string): string {
-  return `/products/${encodeURIComponent(categorySlug)}/${toSlug(productId)}`;
+  return `/products/${encodeURIComponent(categorySlug)}/${productSlug(productId)}`;
 }
 
 /**
@@ -325,7 +338,7 @@ export function findProductIn(
   if (!category) return null;
   const target = productSlugOrId.toLowerCase();
   const product =
-    category.products.find((p) => toSlug(p.id) === target) ??
+    category.products.find((p) => productSlug(p.id) === target) ??
     category.products.find((p) => p.id === productSlugOrId);
   if (!product) return null;
   return { category, product };
