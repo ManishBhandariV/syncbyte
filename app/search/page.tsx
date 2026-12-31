@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { productCategories, getCategoryUrl } from "@/lib/data/products";
+import { getCategoryUrl } from "@/lib/data/products";
+import { loadEffectiveCategories } from "@/lib/data/products-server";
 import { search } from "@/lib/data/search";
 import { loadProductMeta, bestProductImage } from "@/lib/data/product-meta";
 import { loadProductImagesMap } from "@/lib/data/product-images-server";
@@ -24,8 +25,9 @@ export default async function SearchPage({
   const { q = "" } = await searchParams;
   const query = q.trim();
   const performed = query.length > 0;
-  const results = performed ? search(query) : [];
   const meta = await loadProductMeta();
+  const categories = await loadEffectiveCategories(meta);
+  const results = performed ? search(query, categories, meta) : [];
   const imagesMap = await loadProductImagesMap();
 
   const categoryResults = results.filter((r) => r.type === "category");
@@ -166,7 +168,7 @@ export default async function SearchPage({
               </div>
               <div className="categories-grid">
                 {POPULAR.map((slug) => {
-                  const cat = productCategories[slug];
+                  const cat = categories[slug];
                   if (!cat) return null;
                   return (
                     <Link key={slug} href={getCategoryUrl(slug)} className="category-card">
