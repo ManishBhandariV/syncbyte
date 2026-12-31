@@ -22,9 +22,12 @@ function slugifyForBlob(s: string): string {
 export function ImagesPanel({
   productId,
   images,
+  storageBlocked,
 }: {
   productId: string;
   images: ProductImage[];
+  /** BLOB_BLOCKED is on: stored images are listed here but hidden on the site. */
+  storageBlocked: boolean;
 }) {
   const [result, setResult] = useState<ActionResult | null>(null);
   const [busy, setBusy] = useState(false);
@@ -86,6 +89,13 @@ export function ImagesPanel({
           large photos are fine.
         </p>
       </div>
+
+      {storageBlocked && (
+        <p style={{ fontSize: "0.8rem", color: "#b45309", marginBottom: 12 }}>
+          Image storage is switched off (BLOB_BLOCKED), so uploaded images are not
+          shown on the website. The bundled image is used instead.
+        </p>
+      )}
 
       <FormBanner result={result} />
 

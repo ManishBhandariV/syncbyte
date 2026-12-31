@@ -24,15 +24,30 @@ export async function loadProductImagesMap(): Promise<ProductImagesMap> {
   return map;
 }
 
-/** Images for a single product (admin page / detail page). */
+/** Images for a single product as shown on its public page. */
 export async function loadProductImages(productId: string): Promise<ProductImage[]> {
+  return withoutBlockedBlobs(
+    await loadProductImagesForAdmin(productId),
+    (r) => r.image_url,
+  );
+}
+
+/**
+ * Every stored image for a product, including ones hidden by BLOB_BLOCKED.
+ *
+ * The admin panel must use this: the upload actions enforce the per-product
+ * limit by counting all rows, so a filtered list shows "0/3" while uploads are
+ * refused for being full, and leaves nothing on screen to delete.
+ */
+export async function loadProductImagesForAdmin(
+  productId: string,
+): Promise<ProductImage[]> {
   try {
     const db = await getDb();
-    const rows = await db.all<ProductImage>(
+    return await db.all<ProductImage>(
       "SELECT * FROM product_images WHERE product_id = ? ORDER BY display_order, id",
       [productId],
     );
-    return withoutBlockedBlobs(rows, (r) => r.image_url);
   } catch (e) {
     console.warn("[product-images] single read failed", e);
     return [];

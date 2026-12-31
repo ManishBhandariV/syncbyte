@@ -19,14 +19,18 @@ export async function loadFeaturedProductIds(): Promise<string[]> {
 
 /** Admin-managed carousel slides, in order. Empty = use bundled static slides. */
 export async function loadCarouselSlides(): Promise<CarouselSlide[]> {
+  // Dropping blocked slides leaves an empty list, which makes HeroCarousel
+  // fall back to the bundled DEFAULT_SLIDES.
+  return withoutBlockedBlobs(await loadCarouselSlidesForAdmin(), (r) => r.image_url);
+}
+
+/** Every stored slide, including ones hidden from the site by BLOB_BLOCKED. */
+export async function loadCarouselSlidesForAdmin(): Promise<CarouselSlide[]> {
   try {
     const db = await getDb();
-    const rows = await db.all<CarouselSlide>(
+    return await db.all<CarouselSlide>(
       "SELECT * FROM carousel_slides ORDER BY display_order, id",
     );
-    // Dropping blocked slides leaves an empty list, which makes HeroCarousel
-    // fall back to the bundled DEFAULT_SLIDES.
-    return withoutBlockedBlobs(rows, (r) => r.image_url);
   } catch (e) {
     console.warn("[carousel] read failed", e);
     return [];

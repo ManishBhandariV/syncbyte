@@ -1,5 +1,9 @@
 # Blob outage recovery
 
+> **Resolved.** The store has been active again since 8 December 2026 and `BLOB_BLOCKED` was
+> removed on 31 December 2026. All stored images load, so the originals listed below are no
+> longer needed. Kept as the runbook for a future outage.
+
 The Vercel Blob store `syncbyte-uploads` exceeded the Hobby plan's 10 GB included
 data transfer and was blocked: every `*.public.blob.vercel-storage.com` URL returns
 `403 Your store is blocked`. The database still holds those URLs.

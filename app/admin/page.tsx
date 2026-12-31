@@ -20,7 +20,8 @@ import { AdminTopBar } from "@/components/AdminTopBar";
 import { ProductDangerPanel } from "@/components/ProductDangerPanel";
 import { ChangeCategoryPanel } from "@/components/ChangeCategoryPanel";
 import { loadEffectiveBrands } from "@/lib/data/brands-effective";
-import { loadProductImages } from "@/lib/data/product-images-server";
+import { loadProductImagesForAdmin } from "@/lib/data/product-images-server";
+import { BLOB_BLOCKED } from "@/lib/blob-status";
 import { loadAllCategoriesMeta } from "@/lib/data/products-server";
 
 export const metadata = { title: "Admin Panel" };
@@ -103,7 +104,7 @@ export default async function AdminPage({
     : undefined;
   const brandsList = await loadEffectiveBrands();
   const allCategories = await loadAllCategoriesMeta();
-  const productImages = selectedId ? await loadProductImages(selectedId) : [];
+  const productImages = selectedId ? await loadProductImagesForAdmin(selectedId) : [];
 
   // Resolve the current category of the selected product:
   //   1. for custom products: use custom_products.category_slug
@@ -225,7 +226,11 @@ export default async function AdminPage({
                 currentCategorySlug={currentCategorySlug}
                 categories={allCategories}
               />
-              <ImagesPanel productId={selectedId} images={productImages} />
+              <ImagesPanel
+                productId={selectedId}
+                images={productImages}
+                storageBlocked={BLOB_BLOCKED}
+              />
               <SpecsPanel productId={selectedId} specs={specs} />
               <FeaturesPanel productId={selectedId} features={features} />
               <DownloadsPanel productId={selectedId} downloads={downloads} />

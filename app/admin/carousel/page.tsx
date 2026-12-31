@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { productCategories } from "@/lib/data/products";
-import { loadCarouselSlides } from "@/lib/data/home-server";
+import { loadCarouselSlidesForAdmin } from "@/lib/data/home-server";
 import { AdminTopBar } from "@/components/AdminTopBar";
 import { CarouselAdminClient } from "@/components/CarouselAdminClient";
 
@@ -12,7 +12,7 @@ export default async function AdminCarouselPage() {
   const session = await getSession();
   if (!session) redirect("/admin");
 
-  const slides = await loadCarouselSlides();
+  const slides = await loadCarouselSlidesForAdmin();
   const categories = Object.entries(productCategories).map(([slug, cat]) => ({
     slug,
     name: cat.name,
