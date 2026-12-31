@@ -10,6 +10,10 @@ import { toSlug } from "@/lib/data/products";
 import type { AdminUser } from "@/lib/db/types";
 
 export type LoginResult = { ok: boolean; error?: string };
+// Every export in this file is a public POST endpoint, whether or not a page uses
+// it, and the login check on the admin pages does not cover it. Each action other
+// than login/logout must therefore start with its own getSession() check.
+
 /** Generic result for admin form submissions — drives the success/error banner. */
 export type ActionResult = { ok: boolean; message: string };
 
@@ -56,6 +60,8 @@ export async function logout(): Promise<void> {
 
 // ── Product specs ─────────────────────────────────────────────────────────────
 export async function saveSpec(formData: FormData): Promise<void> {
+  const session = await getSession();
+  if (!session) return;
   const id = Number(formData.get("id") ?? 0);
   const productId = String(formData.get("product_id") ?? "");
   const specKey = String(formData.get("spec_key") ?? "").trim();
@@ -82,6 +88,8 @@ export async function saveSpec(formData: FormData): Promise<void> {
 }
 
 export async function deleteSpec(formData: FormData): Promise<void> {
+  const session = await getSession();
+  if (!session) return;
   const id = Number(formData.get("id") ?? 0);
   const productId = String(formData.get("product_id") ?? "");
   if (id <= 0) return;
@@ -104,6 +112,8 @@ export async function deleteEnquiry(formData: FormData): Promise<void> {
 
 // ── Product downloads ─────────────────────────────────────────────────────────
 export async function saveDownload(formData: FormData): Promise<void> {
+  const session = await getSession();
+  if (!session) return;
   const id = Number(formData.get("id") ?? 0);
   const productId = String(formData.get("product_id") ?? "");
   const title = String(formData.get("file_title") ?? "").trim();
@@ -130,6 +140,8 @@ export async function saveDownload(formData: FormData): Promise<void> {
 }
 
 export async function deleteDownload(formData: FormData): Promise<void> {
+  const session = await getSession();
+  if (!session) return;
   const id = Number(formData.get("id") ?? 0);
   if (id <= 0) return;
   const db = await getDb();
@@ -193,6 +205,8 @@ export async function saveProductMeta(
   _prev: ActionResult | null,
   formData: FormData,
 ): Promise<ActionResult> {
+  const session = await getSession();
+  if (!session) return RESULT_ERR("Unauthorized.");
   const productId = String(formData.get("product_id") ?? "");
   const brand = String(formData.get("brand") ?? "").trim();
   const displayOrder = Number(formData.get("display_order") ?? 0);
@@ -322,6 +336,8 @@ export async function clearProductImage(
   _prev: ActionResult | null,
   formData: FormData,
 ): Promise<ActionResult> {
+  const session = await getSession();
+  if (!session) return RESULT_ERR("Unauthorized.");
   const productId = String(formData.get("product_id") ?? "");
   if (!productId) return RESULT_ERR("Missing product id.");
   try {
@@ -341,6 +357,8 @@ export async function clearProductImage(
 
 // ── Reviews moderation ────────────────────────────────────────────────────────
 export async function approveReview(formData: FormData): Promise<void> {
+  const session = await getSession();
+  if (!session) return;
   const id = Number(formData.get("id") ?? 0);
   if (id <= 0) return;
   const db = await getDb();
@@ -351,6 +369,8 @@ export async function approveReview(formData: FormData): Promise<void> {
 }
 
 export async function rejectReview(formData: FormData): Promise<void> {
+  const session = await getSession();
+  if (!session) return;
   const id = Number(formData.get("id") ?? 0);
   if (id <= 0) return;
   const db = await getDb();
@@ -360,6 +380,8 @@ export async function rejectReview(formData: FormData): Promise<void> {
 }
 
 export async function deleteReview(formData: FormData): Promise<void> {
+  const session = await getSession();
+  if (!session) return;
   const id = Number(formData.get("id") ?? 0);
   if (id <= 0) return;
   const db = await getDb();
@@ -416,6 +438,8 @@ export async function uploadGalleryImage(
 }
 
 export async function updateGalleryImage(formData: FormData): Promise<void> {
+  const session = await getSession();
+  if (!session) return;
   const id = Number(formData.get("id") ?? 0);
   const title = String(formData.get("title") ?? "").trim();
   const location = String(formData.get("location") ?? "").trim();
@@ -431,6 +455,8 @@ export async function updateGalleryImage(formData: FormData): Promise<void> {
 }
 
 export async function deleteGalleryImage(formData: FormData): Promise<void> {
+  const session = await getSession();
+  if (!session) return;
   const id = Number(formData.get("id") ?? 0);
   if (id <= 0) return;
   const db = await getDb();
@@ -461,6 +487,8 @@ function extractYouTubeId(input: string): string | null {
 }
 
 export async function saveGalleryVideo(formData: FormData): Promise<void> {
+  const session = await getSession();
+  if (!session) return;
   const id = Number(formData.get("id") ?? 0);
   const rawUrl = String(formData.get("youtube_url") ?? "").trim();
   const title = String(formData.get("title") ?? "").trim();
@@ -485,6 +513,8 @@ export async function saveGalleryVideo(formData: FormData): Promise<void> {
 }
 
 export async function deleteGalleryVideo(formData: FormData): Promise<void> {
+  const session = await getSession();
+  if (!session) return;
   const id = Number(formData.get("id") ?? 0);
   if (id <= 0) return;
   const db = await getDb();
@@ -551,6 +581,8 @@ export async function clearBrandLogo(
   _prev: ActionResult | null,
   formData: FormData,
 ): Promise<ActionResult> {
+  const session = await getSession();
+  if (!session) return RESULT_ERR("Unauthorized.");
   const brandSlug = String(formData.get("brand_slug") ?? "").trim();
   if (!brandSlug) return RESULT_ERR("Missing brand slug.");
   try {
@@ -567,6 +599,8 @@ export async function clearBrandLogo(
 
 // ── Product features (admin-editable) ─────────────────────────────────────────
 export async function saveFeature(formData: FormData): Promise<void> {
+  const session = await getSession();
+  if (!session) return;
   const id = Number(formData.get("id") ?? 0);
   const productId = String(formData.get("product_id") ?? "");
   const feature = String(formData.get("feature") ?? "").trim();
@@ -590,6 +624,8 @@ export async function saveFeature(formData: FormData): Promise<void> {
 }
 
 export async function deleteFeature(formData: FormData): Promise<void> {
+  const session = await getSession();
+  if (!session) return;
   const id = Number(formData.get("id") ?? 0);
   if (id <= 0) return;
   const db = await getDb();
@@ -603,6 +639,8 @@ export async function addCustomProduct(
   _prev: ActionResult | null,
   formData: FormData,
 ): Promise<ActionResult> {
+  const session = await getSession();
+  if (!session) return RESULT_ERR("Unauthorized.");
   const productId = String(formData.get("product_id") ?? "").trim();
   const categorySlug = String(formData.get("category_slug") ?? "").trim();
   const name = String(formData.get("name") ?? "").trim();
@@ -636,6 +674,8 @@ export async function addCustomProduct(
 }
 
 export async function deleteCustomProduct(formData: FormData): Promise<void> {
+  const session = await getSession();
+  if (!session) return;
   const productId = String(formData.get("product_id") ?? "").trim();
   if (!productId) return;
   const db = await getDb();
@@ -655,6 +695,8 @@ export async function addCustomBrand(
   _prev: ActionResult | null,
   formData: FormData,
 ): Promise<ActionResult> {
+  const session = await getSession();
+  if (!session) return RESULT_ERR("Unauthorized.");
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return RESULT_ERR("Brand name is required.");
   const slug = toSlug(name);
@@ -680,6 +722,8 @@ export async function addCustomBrand(
 }
 
 export async function deleteCustomBrand(formData: FormData): Promise<void> {
+  const session = await getSession();
+  if (!session) return;
   const slug = String(formData.get("slug") ?? "").trim();
   if (!slug) return;
   const db = await getDb();
@@ -697,6 +741,8 @@ export async function addCustomCategory(
   _prev: ActionResult | null,
   formData: FormData,
 ): Promise<ActionResult> {
+  const session = await getSession();
+  if (!session) return RESULT_ERR("Unauthorized.");
   const name = String(formData.get("name") ?? "").trim();
   const icon = String(formData.get("icon") ?? "").trim() || "fa-folder";
   const description = String(formData.get("description") ?? "").trim();
@@ -734,6 +780,8 @@ export async function addCustomCategory(
 }
 
 export async function deleteCustomCategory(formData: FormData): Promise<void> {
+  const session = await getSession();
+  if (!session) return;
   const slug = String(formData.get("slug") ?? "").trim();
   if (!slug) return;
   const db = await getDb();
@@ -773,6 +821,8 @@ export async function changeProductCategory(
   _prev: ActionResult | null,
   formData: FormData,
 ): Promise<ActionResult> {
+  const session = await getSession();
+  if (!session) return RESULT_ERR("Unauthorized.");
   const productId = String(formData.get("product_id") ?? "").trim();
   const newCategory = String(formData.get("category_slug") ?? "").trim();
   const isCustom = String(formData.get("is_custom") ?? "") === "1";
@@ -1123,6 +1173,8 @@ export async function addFeatured(
   _prev: ActionResult | null,
   formData: FormData,
 ): Promise<ActionResult> {
+  const session = await getSession();
+  if (!session) return RESULT_ERR("Unauthorized.");
   const productId = String(formData.get("product_id") ?? "").trim();
   const displayOrder = Number(formData.get("display_order") ?? 0);
   if (!productId) return RESULT_ERR("Pick a product.");
@@ -1153,6 +1205,8 @@ export async function addFeatured(
 }
 
 export async function removeFeatured(formData: FormData): Promise<void> {
+  const session = await getSession();
+  if (!session) return;
   const productId = String(formData.get("product_id") ?? "").trim();
   if (!productId) return;
   const db = await getDb();
@@ -1200,6 +1254,8 @@ export async function uploadCarouselSlide(
 }
 
 export async function updateCarouselSlide(formData: FormData): Promise<void> {
+  const session = await getSession();
+  if (!session) return;
   const id = Number(formData.get("id") ?? 0);
   const buttonLabel = String(formData.get("button_label") ?? "").trim() || "Explore";
   const categorySlug = String(formData.get("category_slug") ?? "").trim();
@@ -1215,6 +1271,8 @@ export async function updateCarouselSlide(formData: FormData): Promise<void> {
 }
 
 export async function deleteCarouselSlide(formData: FormData): Promise<void> {
+  const session = await getSession();
+  if (!session) return;
   const id = Number(formData.get("id") ?? 0);
   if (id <= 0) return;
   const db = await getDb();
@@ -1306,6 +1364,8 @@ export async function addSiteDownloadFromUrl(
 }
 
 export async function updateSiteDownload(formData: FormData): Promise<void> {
+  const session = await getSession();
+  if (!session) return;
   const id = Number(formData.get("id") ?? 0);
   const title = String(formData.get("title") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
@@ -1322,6 +1382,8 @@ export async function updateSiteDownload(formData: FormData): Promise<void> {
 }
 
 export async function deleteSiteDownload(formData: FormData): Promise<void> {
+  const session = await getSession();
+  if (!session) return;
   const id = Number(formData.get("id") ?? 0);
   if (id <= 0) return;
   const db = await getDb();
@@ -1419,6 +1481,8 @@ export async function addProductImageFromUrl(
 }
 
 export async function deleteProductImage(formData: FormData): Promise<void> {
+  const session = await getSession();
+  if (!session) return;
   const id = Number(formData.get("id") ?? 0);
   if (id <= 0) return;
   const db = await getDb();
@@ -1433,6 +1497,8 @@ export async function deleteProductImage(formData: FormData): Promise<void> {
  * Hidden products are filtered out of all public listings.
  */
 export async function setProductHidden(formData: FormData): Promise<void> {
+  const session = await getSession();
+  if (!session) return;
   const productId = String(formData.get("product_id") ?? "").trim();
   const hidden = String(formData.get("hidden") ?? "0") === "1";
   if (!productId) return;
