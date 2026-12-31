@@ -6,7 +6,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/lib/db";
 import { clearSession, setSession, getSession } from "@/lib/auth";
-import { toSlug } from "@/lib/data/products";
+import { newProductIdProblem, toSlug } from "@/lib/data/products";
+import { loadAllProductIds } from "@/lib/data/products-server";
 import type { AdminUser } from "@/lib/db/types";
 
 export type LoginResult = { ok: boolean; error?: string };
@@ -654,6 +655,8 @@ export async function addCustomProduct(
     );
   }
   try {
+    const idProblem = newProductIdProblem(productId, await loadAllProductIds());
+    if (idProblem) return RESULT_ERR(idProblem);
     const db = await getDb();
     await db.run(
       "INSERT INTO custom_products (product_id, category_slug, name, short_desc) VALUES (?, ?, ?, ?)",
@@ -962,6 +965,17 @@ export async function importProductsCsv(
     console.warn("[importProductsCsv] custom_categories read failed", e);
   }
 
+  // Rows with a known id update that product; any other id must be free.
+  let existingIds: Set<string>;
+  try {
+    existingIds = new Set(await loadAllProductIds());
+  } catch (e) {
+    console.error("[importProductsCsv]", e);
+    return { ok: false, message: `Import failed: ${(e as Error).message}` };
+  }
+  const takenIds = new Set(existingIds);
+  const seenInFile = new Set<string>();
+
   const errors: string[] = [];
   const customsToInsert: Array<{ product_id: string; category_slug: string; name: string; short_desc: string }> = [];
   const metaToWrite: Array<{ product_id: string; brand: string | null; name_override: string | null; is_hidden: number }> = [];
@@ -971,8 +985,23 @@ export async function importProductsCsv(
   // Skip header row.
   for (let i = 1; i < rows.length; i++) {
     const r = rows[i];
-    const [categoryName, productId, name, displayName, brand, custom, hidden, specsCell, featuresCell, downloadsCell] = r;
+    const [categoryName, rawProductId, name, displayName, brand, custom, hidden, specsCell, featuresCell, downloadsCell] = r;
+    const productId = rawProductId.trim();
     if (!productId) continue;
+    // Both checks come before anything is queued, so a refused row can't leave
+    // specs or settings behind under its id.
+    if (seenInFile.has(productId)) {
+      errors.push(`Row ${i + 1}: "${productId}" appears more than once in this file. Only the first row was used.`);
+      continue;
+    }
+    seenInFile.add(productId);
+    if (!existingIds.has(productId)) {
+      const idProblem = newProductIdProblem(productId, takenIds);
+      if (idProblem) {
+        errors.push(`Row ${i + 1}: ${idProblem} Row skipped.`);
+        continue;
+      }
+    }
     // Collect Specs/Features/Downloads content (only non-empty cells are applied).
     if ((specsCell || "").trim() || (featuresCell || "").trim() || (downloadsCell || "").trim()) {
       detailsToWrite.push({
@@ -1009,6 +1038,7 @@ export async function importProductsCsv(
       continue;
     }
     const cleanName = (name || productId).trim();
+    takenIds.add(productId);
     customsToInsert.push({
       product_id: productId,
       category_slug: catSlug,

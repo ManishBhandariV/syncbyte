@@ -325,6 +325,31 @@ export function getProductUrl(categorySlug: string, productId: string): string {
 }
 
 /**
+ * Why `productId` can't be used for a new product, or null if it can.
+ *
+ * Compares URL slugs rather than raw ids, because "ABC-10" and "ABC_10" get the
+ * same page address and only one of them would open. Checked across every
+ * category, so moving a product later can't create a clash either.
+ */
+export function newProductIdProblem(
+  productId: string,
+  existingIds: Iterable<string>,
+): string | null {
+  const slug = productSlug(productId);
+  if (!slug) {
+    return `Product ID "${productId}" needs at least one letter or number.`;
+  }
+  let similar: string | undefined;
+  for (const id of existingIds) {
+    if (id === productId) return `A product with ID "${productId}" already exists.`;
+    if (productSlug(id) === slug) similar = id;
+  }
+  return similar === undefined
+    ? null
+    : `Product ID "${productId}" is too similar to the existing "${similar}": both would get the same web address. Choose a different ID.`;
+}
+
+/**
  * Look up a product by URL slug (slugified id) or, as a fallback, by exact id,
  * within a given category set. Pass `productCategories` for static-only search,
  * or a merged set (static + custom) loaded server-side for full lookup.

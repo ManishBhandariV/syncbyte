@@ -126,6 +126,22 @@ export async function loadProductLinks(): Promise<Array<{ name: string; url: str
 }
 
 /**
+ * Id of every product, static and custom, hidden ones included. Unlike the
+ * loaders above this throws if the DB is unavailable: it backs the duplicate-id
+ * check, which must not pass just because the list came back short.
+ */
+export async function loadAllProductIds(): Promise<string[]> {
+  const db = await getDb();
+  const rows = await db.all<{ product_id: string }>(
+    "SELECT product_id FROM custom_products",
+  );
+  const staticIds = Object.values(productCategories).flatMap((c) =>
+    c.products.map((p) => p.id),
+  );
+  return [...staticIds, ...rows.map((r) => r.product_id)];
+}
+
+/**
  * Returns all categories (static + custom) as a flat list — useful for admin
  * UI that needs the full picture.
  */

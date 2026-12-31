@@ -65,7 +65,8 @@ export function AddProductForm({
             style={{ padding: "10px 14px", border: "1px solid #e2e8f0", borderRadius: 6, fontSize: "0.92rem" }}
           />
           <span style={{ fontSize: "0.72rem", color: "#94a3b8" }}>
-            Used in the URL and as the internal key. Letters, digits, and _ + - . & only. Must be unique.
+            Used in the URL and as the internal key. Letters, digits, and _ + - . & only.
+            Must be unique: ABC-10, ABC_10 and abc.10 count as the same ID.
           </span>
         </div>
 
