@@ -17,6 +17,8 @@ export type LoginResult = { ok: boolean; error?: string };
 
 /** Generic result for admin form submissions — drives the success/error banner. */
 export type ActionResult = { ok: boolean; message: string };
+/** productId is set on success, so the form can open the product it just added. */
+export type AddProductResult = ActionResult & { productId?: string };
 
 const RESULT_OK = (message: string): ActionResult => ({ ok: true, message });
 const RESULT_ERR = (message: string): ActionResult => ({ ok: false, message });
@@ -637,9 +639,9 @@ export async function deleteFeature(formData: FormData): Promise<void> {
 
 // ── Custom products (admin-added) + hide/unhide static ones ───────────────────
 export async function addCustomProduct(
-  _prev: ActionResult | null,
+  _prev: AddProductResult | null,
   formData: FormData,
-): Promise<ActionResult> {
+): Promise<AddProductResult> {
   const session = await getSession();
   if (!session) return RESULT_ERR("Unauthorized.");
   const productId = String(formData.get("product_id") ?? "").trim();
@@ -665,7 +667,10 @@ export async function addCustomProduct(
     revalidatePath("/admin");
     revalidatePath("/products", "layout");
     revalidatePath("/");
-    return RESULT_OK(`Product "${name}" added to ${categorySlug}.`);
+    return {
+      ...RESULT_OK(`Product "${name}" added to ${categorySlug}.`),
+      productId,
+    };
   } catch (e) {
     const msg = (e as Error).message;
     console.error("[addCustomProduct]", e);

@@ -3,10 +3,10 @@
 import { useActionState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { addCustomProduct, type ActionResult } from "@/app/admin/actions";
+import { addCustomProduct, type AddProductResult } from "@/app/admin/actions";
 import { FormBanner } from "@/components/FormBanner";
 
-const INITIAL: ActionResult | null = null;
+const INITIAL: AddProductResult | null = null;
 
 export function AddProductForm({
   categories,
@@ -19,12 +19,9 @@ export function AddProductForm({
   // After a successful add, jump to the product's admin page so the user can
   // immediately add specs/features/etc.
   useEffect(() => {
-    if (result?.ok) {
-      const id = /"([^"]+)"/.exec(result.message)?.[1];
-      const t = setTimeout(
-        () => router.push(id ? `/admin?product=${encodeURIComponent(id)}` : "/admin"),
-        1200,
-      );
+    if (result?.ok && result.productId) {
+      const url = `/admin?product=${encodeURIComponent(result.productId)}`;
+      const t = setTimeout(() => router.push(url), 1200);
       return () => clearTimeout(t);
     }
   }, [result, router]);

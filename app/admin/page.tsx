@@ -82,7 +82,14 @@ export default async function AdminPage({
   }
 
   const { product } = await searchParams;
-  const selectedId = product ?? allProducts[0]?.id ?? "";
+  const requestedId = product ?? allProducts[0]?.id ?? "";
+  // Only manage products that exist. Every panel below saves under whatever id
+  // it is given, so an unknown one would collect photos and specs that never
+  // appear on the site. Checked against these maps, not allProducts, because
+  // that list leaves out products in custom categories.
+  const productExists =
+    staticHomeCategory.has(requestedId) || customCategoryMap.has(requestedId);
+  const selectedId = productExists ? requestedId : "";
   const selectedProduct = allProducts.find((p) => p.id === selectedId);
   const specs = selectedId
     ? await db.all<ProductSpec>(
@@ -202,7 +209,11 @@ export default async function AdminPage({
       {/* Main content */}
       <div style={{ flex: 1, background: "#f0f4f8", overflowX: "hidden" }}>
         <AdminTopBar
-          title={`Managing: ${selectedId || "(none)"}`}
+          title={
+            requestedId && !productExists
+              ? "Product not found"
+              : `Managing: ${selectedId || "(none)"}`
+          }
           username={session.username}
           activeTab="products"
           pendingReviewCount={pendingReviewCount}
@@ -241,6 +252,16 @@ export default async function AdminPage({
                 isHidden={(meta?.is_hidden ?? 0) === 1}
               />
             </>
+          ) : requestedId ? (
+            <div style={{ textAlign: "center", padding: 48, color: "#64748b" }}>
+              <p style={{ fontSize: "1.05rem", fontWeight: 600, color: "#1a365d", marginBottom: 8 }}>
+                Product not found
+              </p>
+              <p>
+                No product has the ID &quot;{requestedId}&quot;. Pick one from the
+                list on the left.
+              </p>
+            </div>
           ) : (
             <div style={{ textAlign: "center", padding: 48, color: "#94a3b8" }}>
               <p>Select a product from the sidebar to manage its specs and downloads.</p>
